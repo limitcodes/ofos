@@ -13,9 +13,13 @@
     "esModuleInterop": true,
     "baseUrl": ".",
     "paths": {
+      "@ofos/shared": ["packages/shared/src/index.ts"],
       "@ofos/shared/*": ["packages/shared/src/*"],
+      "@ofos/db": ["packages/db/src/index.ts"],
       "@ofos/db/*": ["packages/db/src/*"],
+      "@ofos/agent-core": ["packages/agent-core/src/index.ts"],
       "@ofos/agent-core/*": ["packages/agent-core/src/*"],
+      "@ofos/tools": ["packages/tools/src/index.ts"],
       "@ofos/tools/*": ["packages/tools/src/*"]
     }
   }

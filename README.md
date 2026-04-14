@@ -32,9 +32,17 @@ pnpm dev:edge
 pnpm lint
 pnpm format
 pnpm typecheck
+pnpm test
 pnpm build
 ```
 
-## Next recommended step
+## Local Worker + Web flow
 
-Install your agent SDK, then hand the saved spec to the coding agent and implement from this structure instead of starting from scratch.
+1. Apply D1 migration:
+   - `cd apps/edge`
+   - `pnpm exec wrangler d1 migrations apply OFOS_DB --local`
+2. Start edge worker: `pnpm dev:edge`
+3. Start web app: `pnpm dev:web`
+4. Open the web app and complete signup -> verify -> login -> create agent.
+
+Ops details are documented in `docs/v1-ops.md`.

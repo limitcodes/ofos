@@ -9,3 +9,6 @@ export function buildWelcomeMessage(appName: string) {
 export function normalizeEmailAddress(value: string) {
   return value.trim().toLowerCase();
 }
+
+export * from './contracts';
+export * from './email';

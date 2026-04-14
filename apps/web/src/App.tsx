@@ -1,67 +1,102 @@
-import { Button } from './components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card';
-import { Input } from './components/ui/input';
+import { useEffect, useMemo, useState } from 'react';
 
-const sampleThreads = [
-  'New email creates a new chat thread',
-  'Replies stay in the same thread',
-  'Only the signed-in owner email can talk to the agent',
+import { Button } from './components/ui/button';
+import { api, type SessionUser } from './lib/api';
+import { AgentPage } from './pages/AgentPage';
+import { AuthPage } from './pages/AuthPage';
+import { MemoryPage } from './pages/MemoryPage';
+import { SchedulesPage } from './pages/SchedulesPage';
+import { ThreadsPage } from './pages/ThreadsPage';
+
+type Tab = 'agent' | 'threads' | 'memory' | 'schedules';
+
+const tabs: Array<{ id: Tab; label: string }> = [
+  { id: 'agent', label: 'AGENT' },
+  { id: 'threads', label: 'THREADS' },
+  { id: 'memory', label: 'MEMORY' },
+  { id: 'schedules', label: 'SCHEDULES' },
 ];
 
-export function App() {
+function ControlPlane({ user, onLogout }: { user: SessionUser; onLogout: () => void }) {
+  const [tab, setTab] = useState<Tab>('agent');
+
+  const panel = useMemo(() => {
+    if (tab === 'agent') {
+      return <AgentPage />;
+    }
+    if (tab === 'threads') {
+      return <ThreadsPage />;
+    }
+    if (tab === 'memory') {
+      return <MemoryPage />;
+    }
+    return <SchedulesPage />;
+  }, [tab]);
+
   return (
-    <main className="min-h-screen bg-zinc-950 text-zinc-50">
-      <div className="mx-auto flex min-h-screen max-w-6xl flex-col gap-8 px-6 py-10">
-        <header className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-medium tracking-[0.2em] text-zinc-400 uppercase">Ofos</p>
-            <h1 className="text-4xl font-semibold tracking-tight">Email-native AI agents on Cloudflare</h1>
-          </div>
-          <Button>Sign in</Button>
-        </header>
+    <main className="app-shell">
+      <div className="dot-grid-subtle" aria-hidden="true" />
+      <header className="topbar">
+        <div>
+          <p className="kicker">OFOS CONTROL</p>
+          <p className="label">OWNER · {user.email}</p>
+        </div>
+        <Button variant="outline" onClick={onLogout}>
+          LOG OUT
+        </Button>
+      </header>
 
-        <section className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-          <Card>
-            <CardHeader>
-              <CardTitle>Your agent inbox</CardTitle>
-              <CardDescription>
-                Start with one agent per user. The owner email is the only allowed sender.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-3 md:grid-cols-2">
-                <Input defaultValue="lefos" aria-label="Agent name" />
-                <Input defaultValue="lefos@ofos.limit.codes" aria-label="Agent email" />
-              </div>
-              <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
-                <p className="text-sm text-zinc-300">
-                  This is a starter UI with a few shadcn-style primitives already wired in.
-                </p>
-              </div>
-              <div className="flex gap-3">
-                <Button>Create agent</Button>
-                <Button variant="secondary">Open dashboard</Button>
-              </div>
-            </CardContent>
-          </Card>
+      <nav className="nav-strip" aria-label="Primary">
+        {tabs.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`nav-item ${tab === item.id ? 'active' : ''}`}
+            onClick={() => setTab(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </nav>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>v1 rules</CardTitle>
-              <CardDescription>Good defaults for the coding agent to build from.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-3 text-sm text-zinc-300">
-                {sampleThreads.map((item) => (
-                  <li key={item} className="rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-3">
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-        </section>
-      </div>
+      {panel}
     </main>
+  );
+}
+
+export function App() {
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [bootStatus, setBootStatus] = useState('[CHECKING SESSION]');
+
+  useEffect(() => {
+    void api
+      .session()
+      .then((result) => {
+        setUser(result.user);
+        setBootStatus('[AUTHENTICATED]');
+      })
+      .catch(() => {
+        setBootStatus('[NOT LOGGED IN]');
+      });
+  }, []);
+
+  function handleLogout() {
+    void api.logout().finally(() => {
+      setUser(null);
+      setBootStatus('[NOT LOGGED IN]');
+    });
+  }
+
+  return (
+    <div className="app-root">
+      {!user ? (
+        <>
+          <p className="boot-status">{bootStatus}</p>
+          <AuthPage onAuthed={setUser} />
+        </>
+      ) : (
+        <ControlPlane user={user} onLogout={handleLogout} />
+      )}
+    </div>
   );
 }

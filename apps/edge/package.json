@@ -9,6 +9,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@ofos/agent-core": "workspace:*",
+    "@ofos/db": "workspace:*",
     "@ofos/shared": "workspace:*"
   },
   "devDependencies": {

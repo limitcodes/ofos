@@ -2,6 +2,14 @@
   "name": "@ofos/db",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema.ts",
+    "./queries/*": "./src/queries/*.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.2"
+  },
   "scripts": {
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit"

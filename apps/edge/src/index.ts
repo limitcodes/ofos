@@ -1,15 +1,33 @@
-import { buildWelcomeMessage, type AppBindings } from '@ofos/shared/index';
+import { createDb } from '@ofos/db';
+import { buildWelcomeMessage } from '@ofos/shared';
 
-export interface Env extends AppBindings {
-  APP_NAME: string;
-}
+import type { Env } from './env';
+import { handleInboundEmail } from './email/handler';
+import { handleAgentRoute } from './routes/agents';
+import { handleAuthRoute } from './routes/auth';
+import { handleControlPlaneRoute } from './routes/control-plane';
+import { processScheduledJob } from './scheduler/consumer';
+import { dispatchDueJobs } from './scheduler/tick';
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const db = createDb(env.OFOS_DB);
     const url = new URL(request.url);
 
+    if (request.method === 'OPTIONS') {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          'access-control-allow-origin': request.headers.get('origin') ?? 'http://127.0.0.1:5173',
+          'access-control-allow-methods': 'GET,POST,OPTIONS',
+          'access-control-allow-headers': 'content-type',
+          'access-control-allow-credentials': 'true',
+        },
+      });
+    }
+
     if (url.pathname === '/health') {
-      return Response.json({ ok: true, app: env.APP_NAME });
+      return Response.json({ ok: true, app: env.APP_NAME, dbReady: Boolean(db) });
     }
 
     if (url.pathname === '/api/bootstrap') {
@@ -20,18 +38,70 @@ export default {
       });
     }
 
+    if (url.pathname.startsWith('/api/auth')) {
+      const response = await handleAuthRoute(request, env, url.pathname);
+      if (response) {
+        return withCors(request, response);
+      }
+    }
+
+    if (url.pathname.startsWith('/api/agents')) {
+      const response = await handleAgentRoute(request, env, url.pathname);
+      if (response) {
+        return withCors(request, response);
+      }
+    }
+
+    if (
+      url.pathname === '/api/threads' ||
+      url.pathname.startsWith('/api/threads/') ||
+      url.pathname === '/api/memory' ||
+      url.pathname === '/api/schedules'
+    ) {
+      const response = await handleControlPlaneRoute(request, env, url.pathname);
+      if (response) {
+        return withCors(request, response);
+      }
+    }
+
     return new Response('Ofos edge worker is running.', {
       headers: {
         'content-type': 'text/plain; charset=utf-8',
+        'access-control-allow-origin': '*',
       },
     });
   },
 
   async scheduled(event: ScheduledController, env: Env): Promise<void> {
-    console.log('Scheduled tick', event.cron, env.APP_NAME);
+    const count = await dispatchDueJobs(env);
+    console.log('Scheduled tick', event.cron, env.APP_NAME, 'dispatched', count);
+  },
+
+  async queue(batch: MessageBatch<unknown>, env: Env): Promise<void> {
+    for (const message of batch.messages) {
+      const jobId = typeof message.body === 'string' ? message.body : '';
+      if (!jobId) {
+        message.ack();
+        continue;
+      }
+
+      try {
+        await processScheduledJob(env, jobId);
+        message.ack();
+      } catch (error) {
+        console.error('Queue message failed', jobId, error);
+        message.retry();
+      }
+    }
   },
 
   async email(message: ForwardableEmailMessage, env: Env): Promise<void> {
-    console.log('Inbound email placeholder', message.from, message.to, env.APP_NAME);
+    await handleInboundEmail(message, env);
   },
 } satisfies ExportedHandler<Env>;
+
+function withCors(request: Request, response: Response): Response {
+  response.headers.set('access-control-allow-origin', request.headers.get('origin') ?? 'http://127.0.0.1:5173');
+  response.headers.set('access-control-allow-credentials', 'true');
+  return response;
+}
