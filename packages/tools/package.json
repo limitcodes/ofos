@@ -1,0 +1,9 @@
+{
+  "name": "@ofos/tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit"
+  }
+}

@@ -1,0 +1,11 @@
+node_modules
+.pnpm-store
+.env
+.env.*
+dist
+build
+coverage
+.wrangler
+.cloudflare
+.DS_Store
+*.log

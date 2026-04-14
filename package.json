@@ -1,0 +1,24 @@
+{
+  "name": "ofos",
+  "private": true,
+  "packageManager": "pnpm@10.7.1",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @ofos/web dev",
+    "dev:edge": "pnpm --filter @ofos/edge dev",
+    "build": "pnpm -r build",
+    "lint": "oxlint .",
+    "lint:fix": "oxlint . --fix",
+    "format": "oxfmt .",
+    "format:check": "oxfmt . --check",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "@types/node": "^25.6.0",
+    "oxfmt": "^0.44.0",
+    "oxlint": "^1.60.0",
+    "typescript": "^5.9.3"
+  }
+}
