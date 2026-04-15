@@ -8,11 +8,14 @@ interface AuthPageProps {
   onAuthed: (user: SessionUser) => void;
 }
 
+type AuthMode = 'signup' | 'login';
+
 export function AuthPage({ onAuthed }: AuthPageProps) {
+  const [mode, setMode] = useState<AuthMode>('signup');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [verificationToken, setVerificationToken] = useState('');
-  const [message, setMessage] = useState('[READY] CREATE OR LOGIN');
+  const [message, setMessage] = useState('[READY] CREATE ACCOUNT OR LOG IN');
   const [busy, setBusy] = useState(false);
 
   async function withBusy(action: () => Promise<void>) {
@@ -26,28 +29,25 @@ export function AuthPage({ onAuthed }: AuthPageProps) {
     }
   }
 
-  function onSubmitSignup(event: FormEvent) {
+  function onSubmit(event: FormEvent) {
     event.preventDefault();
-    void withBusy(async () => {
-      const result = await api.signup(email, password);
-      setVerificationToken(result.verificationToken);
-      setMessage('[SIGNED UP] VERIFY YOUR EMAIL USING TOKEN BELOW');
-    });
-  }
 
-  function onSubmitVerify(event: FormEvent) {
-    event.preventDefault();
     void withBusy(async () => {
-      await api.verifyEmail(verificationToken);
-      setMessage('[VERIFIED] YOU CAN LOG IN NOW');
-    });
-  }
+      if (mode === 'signup') {
+        const signup = await api.signup({ name, email, password });
 
-  function onSubmitLogin(event: FormEvent) {
-    event.preventDefault();
-    void withBusy(async () => {
-      const result = await api.login(email, password);
-      onAuthed(result.user);
+        // Local/dev-friendly flow: we immediately verify using returned token,
+        // then log in so users don't have to click multiple buttons.
+        await api.verifyEmail(signup.verificationToken);
+        const login = await api.login(email, password);
+        onAuthed(login.user);
+        setMessage('[ACCOUNT READY] SIGNED IN');
+        return;
+      }
+
+      const login = await api.login(email, password);
+      onAuthed(login.user);
+      setMessage('[SIGNED IN]');
     });
   }
 
@@ -61,9 +61,40 @@ export function AuthPage({ onAuthed }: AuthPageProps) {
 
       <div className="status">{message}</div>
 
-      <form className="stack-md" onSubmit={onSubmitSignup}>
+      <div className="nav-strip" role="tablist" aria-label="Auth mode">
+        <button
+          type="button"
+          className={`nav-item ${mode === 'signup' ? 'active' : ''}`}
+          onClick={() => setMode('signup')}
+        >
+          SIGN UP
+        </button>
+        <button
+          type="button"
+          className={`nav-item ${mode === 'login' ? 'active' : ''}`}
+          onClick={() => setMode('login')}
+        >
+          LOG IN
+        </button>
+      </div>
+
+      <form className="stack-md" onSubmit={onSubmit}>
+        {mode === 'signup' ? (
+          <>
+            <label className="label" htmlFor="name-input">
+              NAME
+            </label>
+            <Input
+              id="name-input"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Your name"
+            />
+          </>
+        ) : null}
+
         <label className="label" htmlFor="email-input">
-          OWNER EMAIL
+          EMAIL
         </label>
         <Input
           id="email-input"
@@ -71,6 +102,7 @@ export function AuthPage({ onAuthed }: AuthPageProps) {
           onChange={(event) => setEmail(event.target.value)}
           placeholder="owner@example.com"
         />
+
         <label className="label" htmlFor="password-input">
           PASSWORD
         </label>
@@ -81,31 +113,15 @@ export function AuthPage({ onAuthed }: AuthPageProps) {
           onChange={(event) => setPassword(event.target.value)}
           placeholder="at least 8 characters"
         />
+
         <Button type="submit" disabled={busy}>
-          SIGN UP
+          {mode === 'signup' ? 'CREATE ACCOUNT' : 'LOG IN'}
         </Button>
       </form>
 
-      <form className="stack-md" onSubmit={onSubmitVerify}>
-        <label className="label" htmlFor="verification-input">
-          VERIFICATION TOKEN
-        </label>
-        <Input
-          id="verification-input"
-          value={verificationToken}
-          onChange={(event) => setVerificationToken(event.target.value)}
-          placeholder="paste token from signup"
-        />
-        <Button type="submit" variant="outline" disabled={busy || !verificationToken}>
-          VERIFY EMAIL
-        </Button>
-      </form>
-
-      <form className="stack-md" onSubmit={onSubmitLogin}>
-        <Button type="submit" variant="secondary" disabled={busy}>
-          LOG IN
-        </Button>
-      </form>
+      {mode === 'signup' ? (
+        <p className="label">In local dev, email verification is completed automatically after signup.</p>
+      ) : null}
     </section>
   );
 }

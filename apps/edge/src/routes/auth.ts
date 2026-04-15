@@ -1,3 +1,5 @@
+import { ZodError } from 'zod';
+
 import { createDb, userQueries } from '@ofos/db';
 import {
   authLoginRequestSchema,
@@ -119,11 +121,11 @@ async function handleSession(request: Request, env: Env): Promise<Response> {
 export async function handleAuthRoute(request: Request, env: Env, pathname: string): Promise<Response | null> {
   try {
     if (pathname === '/api/auth/signup' && request.method === 'POST') {
-      return handleSignup(request, env);
+      return await handleSignup(request, env);
     }
 
     if (pathname === '/api/auth/verify-email' && request.method === 'POST') {
-      return handleVerifyEmail(request, env);
+      return await handleVerifyEmail(request, env);
     }
 
     if (pathname === '/api/auth/login' && request.method === 'POST') {
@@ -146,16 +148,20 @@ export async function handleAuthRoute(request: Request, env: Env, pathname: stri
     }
 
     if (pathname === '/api/auth/logout' && request.method === 'POST') {
-      return handleLogout(request, env);
+      return await handleLogout(request, env);
     }
 
     if (pathname === '/api/auth/session' && request.method === 'GET') {
-      return handleSession(request, env);
+      return await handleSession(request, env);
     }
 
     return null;
   } catch (error) {
     console.error('Auth route error', error);
-    return errorResponse('Invalid request payload', 400);
+    if (error instanceof ZodError) {
+      return errorResponse('Invalid request payload', 400);
+    }
+
+    return errorResponse('Internal server error', 500);
   }
 }

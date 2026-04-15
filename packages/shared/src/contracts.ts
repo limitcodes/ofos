@@ -3,6 +3,7 @@ import { z } from 'zod';
 const emailSchema = z.email().transform((value) => value.trim().toLowerCase());
 
 export const authSignupRequestSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
   email: emailSchema,
   password: z.string().min(8).max(128),
 });

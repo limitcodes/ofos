@@ -38,7 +38,7 @@ export interface Schedule {
   createdAt: string;
 }
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8787';
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
@@ -59,10 +59,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  signup(email: string, password: string) {
+  signup(input: { name?: string; email: string; password: string }) {
     return request<{ ok: true; verificationToken: string }>('/api/auth/signup', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify(input),
     });
   },
   verifyEmail(token: string) {

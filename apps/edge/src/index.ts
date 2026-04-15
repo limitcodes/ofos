@@ -11,65 +11,76 @@ import { dispatchDueJobs } from './scheduler/tick';
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const db = createDb(env.OFOS_DB);
-    const url = new URL(request.url);
+    try {
+      const db = createDb(env.OFOS_DB);
+      const url = new URL(request.url);
 
-    if (request.method === 'OPTIONS') {
-      return new Response(null, {
-        status: 204,
-        headers: {
-          'access-control-allow-origin': request.headers.get('origin') ?? 'http://127.0.0.1:5173',
-          'access-control-allow-methods': 'GET,POST,OPTIONS',
-          'access-control-allow-headers': 'content-type',
-          'access-control-allow-credentials': 'true',
-        },
-      });
-    }
-
-    if (url.pathname === '/health') {
-      return Response.json({ ok: true, app: env.APP_NAME, dbReady: Boolean(db) });
-    }
-
-    if (url.pathname === '/api/bootstrap') {
-      return Response.json({
-        ok: true,
-        message: buildWelcomeMessage(env.APP_NAME),
-        worker: 'ready',
-      });
-    }
-
-    if (url.pathname.startsWith('/api/auth')) {
-      const response = await handleAuthRoute(request, env, url.pathname);
-      if (response) {
-        return withCors(request, response);
+      if (request.method === 'OPTIONS') {
+        return withCors(
+          request,
+          new Response(null, {
+            status: 204,
+            headers: {
+              'access-control-allow-methods': 'GET,POST,OPTIONS',
+              'access-control-allow-headers': 'content-type,authorization',
+            },
+          }),
+        );
       }
-    }
 
-    if (url.pathname.startsWith('/api/agents')) {
-      const response = await handleAgentRoute(request, env, url.pathname);
-      if (response) {
-        return withCors(request, response);
+      if (url.pathname === '/health') {
+        return withCors(request, Response.json({ ok: true, app: env.APP_NAME, dbReady: Boolean(db) }));
       }
-    }
 
-    if (
-      url.pathname === '/api/threads' ||
-      url.pathname.startsWith('/api/threads/') ||
-      url.pathname === '/api/memory' ||
-      url.pathname === '/api/schedules'
-    ) {
-      const response = await handleControlPlaneRoute(request, env, url.pathname);
-      if (response) {
-        return withCors(request, response);
+      if (url.pathname === '/api/bootstrap') {
+        return withCors(
+          request,
+          Response.json({
+            ok: true,
+            message: buildWelcomeMessage(env.APP_NAME),
+            worker: 'ready',
+          }),
+        );
       }
-    }
 
-    return new Response('Ofos edge worker is running.', {
-      headers: {
-        'content-type': 'text/plain; charset=utf-8',
-        'access-control-allow-origin': '*',
-      },
-    });
+      if (url.pathname.startsWith('/api/auth')) {
+        const response = await handleAuthRoute(request, env, url.pathname);
+        if (response) {
+          return withCors(request, response);
+        }
+      }
+
+      if (url.pathname.startsWith('/api/agents')) {
+        const response = await handleAgentRoute(request, env, url.pathname);
+        if (response) {
+          return withCors(request, response);
+        }
+      }
+
+      if (
+        url.pathname === '/api/threads' ||
+        url.pathname.startsWith('/api/threads/') ||
+        url.pathname === '/api/memory' ||
+        url.pathname === '/api/schedules'
+      ) {
+        const response = await handleControlPlaneRoute(request, env, url.pathname);
+        if (response) {
+          return withCors(request, response);
+        }
+      }
+
+      return withCors(
+        request,
+        new Response('Ofos edge worker is running.', {
+          headers: {
+            'content-type': 'text/plain; charset=utf-8',
+          },
+        }),
+      );
+    } catch (error) {
+      console.error('Unhandled fetch error', error);
+      return withCors(request, Response.json({ ok: false, error: 'Internal error' }, { status: 500 }));
+    }
   },
 
   async scheduled(event: ScheduledController, env: Env): Promise<void> {
@@ -103,5 +114,6 @@ export default {
 function withCors(request: Request, response: Response): Response {
   response.headers.set('access-control-allow-origin', request.headers.get('origin') ?? 'http://127.0.0.1:5173');
   response.headers.set('access-control-allow-credentials', 'true');
+  response.headers.set('vary', 'origin');
   return response;
 }

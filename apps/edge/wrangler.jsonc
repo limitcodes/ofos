@@ -1,43 +1,44 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "ofos-edge",
-  "main": "src/index.ts",
-  "compatibility_date": "2026-04-14",
-  "observability": {
-    "enabled": true
-  },
-  "d1_databases": [
-    {
-      "binding": "OFOS_DB",
-      "database_name": "ofos-db",
-      "database_id": "local-ofos-db"
-    }
-  ],
-  "kv_namespaces": [
-    {
-      "binding": "IDEMPOTENCY_KV",
-      "id": "local-idempotency-kv"
-    }
-  ],
-  "queues": {
-    "producers": [
-      {
-        "binding": "SCHEDULE_QUEUE",
-        "queue": "ofos-schedule-queue"
-      }
-    ],
-    "consumers": [
-      {
-        "queue": "ofos-schedule-queue"
-      }
-    ]
-  },
-  "triggers": {
-    "crons": ["*/5 * * * *"]
-  },
-  "vars": {
-    "APP_NAME": "Ofos",
-    "AGENT_DOMAIN": "ofos.limit.codes",
-    "OLLAMA_CLOUD_API_KEY": ""
-  }
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "ofos-edge",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-04-14",
+	"observability": {
+		"enabled": true
+	},
+	"d1_databases": [
+		{
+			"binding": "OFOS_DB",
+			"database_name": "ofos-db-prod",
+			"database_id": "1bc2f59b-7943-4382-9754-4591054acb1d"
+		}
+	],
+	"kv_namespaces": [
+		{
+			"binding": "IDEMPOTENCY_KV",
+			"id": "b352f0d1c9754b6bac5f75c546413b89"
+		}
+	],
+	"queues": {
+		"producers": [
+			{
+				"binding": "SCHEDULE_QUEUE",
+				"queue": "ofos-schedule-queue"
+			}
+		],
+		"consumers": [
+			{
+				"queue": "ofos-schedule-queue"
+			}
+		]
+	},
+	"triggers": {
+		"crons": [
+			"*/5 * * * *"
+		]
+	},
+	"vars": {
+		"APP_NAME": "Ofos",
+		"AGENT_DOMAIN": "ofos.limit.codes"
+	}
 }

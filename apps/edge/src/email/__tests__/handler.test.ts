@@ -174,4 +174,38 @@ describe('handleInboundEmail', () => {
       }),
     );
   });
+
+  it('marks inbound event when provider rejects reply send', async () => {
+    mocks.getAgentByLocalPart.mockResolvedValue({ id: 'agt-1', userId: 'usr-1', fullAddress: 'ownerbot@ofos.limit.codes' });
+    mocks.getUserById.mockResolvedValue({ id: 'usr-1', email: 'owner@example.com', emailVerified: true });
+    mocks.runAgentTurn.mockResolvedValue({
+      replyText: 'Reply',
+      rawModelText: '{...}',
+      memoryUpdate: null,
+      schedule: null,
+      executedTools: [],
+    });
+
+    const message = makeMessage({
+      reply: vi.fn(async () => {
+        throw new Error('mail from is not from the correct domain');
+      }),
+    });
+
+    await handleInboundEmail(message, {
+      APP_NAME: 'Ofos',
+      AGENT_DOMAIN: 'ofos.limit.codes',
+      OFOS_DB: {} as D1Database,
+      IDEMPOTENCY_KV: {} as KVNamespace,
+      SCHEDULE_QUEUE: {} as Queue<string>,
+      OLLAMA_CLOUD_API_KEY: 'k',
+    });
+
+    expect(mocks.markInboundDisposition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        disposition: 'reply_failed',
+        authorized: true,
+      }),
+    );
+  });
 });

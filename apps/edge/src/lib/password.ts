@@ -1,6 +1,7 @@
 import { randomToken, sha256Hex } from './crypto';
 
-const PBKDF2_ITERATIONS = 120_000;
+// Cloudflare Worker CPU budgets are tight; keep this moderate for v1 reliability.
+const PBKDF2_ITERATIONS = 10_000;
 
 function bytesToHex(bytes: Uint8Array): string {
   return Array.from(bytes)

@@ -318,11 +318,21 @@ export async function handleInboundEmail(message: ForwardableEmailMessage, env: 
     .filter(Boolean)
     .join('\r\n');
 
-  await message.reply(new EmailMessage(recipient, sender, rawReply));
-  await inboundQueries.markInboundDisposition({
-    db,
-    eventId: dedupe.eventId,
-    disposition: 'replied',
-    authorized: true,
-  });
+  try {
+    await message.reply(new EmailMessage(recipient, sender, rawReply));
+    await inboundQueries.markInboundDisposition({
+      db,
+      eventId: dedupe.eventId,
+      disposition: 'replied',
+      authorized: true,
+    });
+  } catch (error) {
+    console.error('Email reply failed', error);
+    await inboundQueries.markInboundDisposition({
+      db,
+      eventId: dedupe.eventId,
+      disposition: 'reply_failed',
+      authorized: true,
+    });
+  }
 }
